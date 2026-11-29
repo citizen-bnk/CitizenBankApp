@@ -1607,7 +1607,7 @@
       });
       row.appendChild(chip);
     });
-    if(!BENEFICIARIES.length){ row.innerHTML = '<div class="tx-empty">No saved beneficiaries yet — tap Beneficiaries to add one.</div>'; }
+    const findButton=document.createElement('button');findButton.className='recipient-chip';findButton.textContent='Find mobile / contact';findButton.onclick=findCitizenRecipient;row.prepend(findButton);
   }
   function addRecipientChipUI(){ renderRecipients(); }
   function refreshAccountBalancesUI(){ renderAccounts(); }
@@ -1852,7 +1852,7 @@
   }
 
   const FLOWS = {
-    'send-money': function(){ runStepFlow('sendMoney'); },
+    'send-money': function(){ startSendMoney(); },
     'check-balance': function(){
       setState('speaking');
       const lines = [balanceSentence()];
@@ -2428,6 +2428,12 @@
     activeFlowResolver = null; // chip-only menu; typing falls through to Citizen AI
   }
 
+  function findCitizenRecipient(){
+    window.CitizenRecipientPicker(api,async function(beneficiary){await refreshData();switchScreen('ai');runStepFlow('sendMoney',{beneficiary:beneficiary.name});});
+  }
+  function startSendMoney(){
+    switchScreen('ai');showChipMenu([{label:'Find by mobile / contacts',onClick:findCitizenRecipient},{label:'Saved beneficiaries',onClick:function(){runStepFlow('sendMoney');}},{label:'Add by account number',onClick:function(){runStepFlow('addBeneficiary');}}]);
+  }
   function beneficiaryMenu(removeMode){
     const items = BENEFICIARIES.map(function(b){
       return { label: (removeMode ? '✕ ' : '') + b.name, danger: removeMode, onClick: function(){
@@ -2437,6 +2443,7 @@
       }};
     });
     if(!removeMode){
+      items.unshift({label:'Find by mobile / contacts',onClick:findCitizenRecipient});
       items.push({ label: '+ Add new', ghost: true, onClick: function(){ runStepFlow('addBeneficiary'); } });
       if(BENEFICIARIES.length) items.push({ label: '− Remove', ghost: true, onClick: function(){ beneficiaryMenu(true); } });
     }
@@ -2451,7 +2458,6 @@
         ? 'Here are your saved beneficiaries — tap one to pay them, or add someone new.'
         : "You haven't saved any beneficiaries yet. Let's add one.";
       speakLines([msg], function(){
-        if(!BENEFICIARIES.length) return runStepFlow('addBeneficiary');
         beneficiaryMenu(false);
       });
     }, 260);
