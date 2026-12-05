@@ -169,7 +169,7 @@
         langHint: 'Citizen AI will speak and greet you in the language you choose here. Setting is saved to your profile.',
         aboutLabel: 'About this voice',
         aboutHint: "Voice quality varies by language. You can choose a voice style and use text whenever speech is unclear. Local-language responses need native-speaker review.",
-        voiceStatusDefault: 'Audio is unavailable. Your reply remains on screen.',
+        voiceStatusDefault: 'Voice is optional; your reply always stays on screen.',
         speakingWith: 'Speaking in {voice}.',
         totalBalance: 'Total balance', availableBalance: 'Available Balance', currentAccount: 'Current Account', savingsAccount: 'Savings Account',
         quickActionsLabel: 'Quick actions', internalTransfer: 'Transfer between accounts',
@@ -207,7 +207,7 @@
         aboutLabel: 'Mabapi le lentswe lena',
         aboutHint: 'Boleng ba lentswe bo fapana ka puo. Sebelisa mongolo haeba puo e sa hlake. Liphetolelo li hloka tlhahlobo ea sebui sa tlhaho.',
         voiceStatusDefault: 'E sebedisa lentswe la mokgwa wa tekolo — hokela sistimi ya lentswe bakeng sa modumo wa nnete.',
-        speakingWith: 'E bua ka lentswe la ElevenLabs ({voice}).',
+        speakingWith: 'E bua ka {voice}.',
         totalBalance: 'Tekanyo yohle', availableBalance: 'Tekanyo e fumanehang', currentAccount: 'Akhaonto ya Ka Nako', savingsAccount: 'Akhaonto ya Poloko',
         quickActionsLabel: 'Diketso tse potlakileng', internalTransfer: 'Fetisetsa pakeng tsa diakhaonto',
         internalTransferSub: 'Fetisetsa chelete pakeng tsa diakhaonto tsa hao ka potlako', recentActivity: 'Ditshebetso tsa morao-rao',
@@ -244,7 +244,7 @@
         aboutLabel: 'Mayelana nalelizwi',
         aboutHint: 'Ikhwalithi yezwi iyahlukahluka ngolimi. Sebenzisa umbhalo uma inkulumo ingacacile. Izinguqulo zidinga ukubuyekezwa yisikhulumi solimi.',
         voiceStatusDefault: 'Isebenzisa izwi lokuhlola elilingisiwe — xhuma isistimu yezwi ukuze uthole umsindo wangempela.',
-        speakingWith: 'Ikhuluma ngezwi le-ElevenLabs ({voice}).',
+        speakingWith: 'Ikhuluma ngolimi lwe-{voice}.',
         totalBalance: 'Ibhalansi eyonke', availableBalance: 'Ibhalansi etholakalayo', currentAccount: 'I-Current Account', savingsAccount: 'I-Savings Account',
         quickActionsLabel: 'Izenzo ezisheshayo', internalTransfer: 'Dlulisela phakathi kwama-akhawunti',
         internalTransferSub: 'Hambisa imali phakathi kwama-akhawunti akho ngokushesha', recentActivity: 'Umsebenzi wakamuva',
@@ -948,6 +948,7 @@
         }).then(function(){ if(version === speechVersion){ i++; next(); } });
         return;
       }
+      speechTimer = setTimeout(function(){ i++; next(); }, duration);
     }
     next();
   }
