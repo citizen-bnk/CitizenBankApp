@@ -141,10 +141,7 @@
   /* ==========================================================
      Language + voice profile
      -----------------------------------------------------------
-     Each language maps to an ElevenLabs voice_id — in production
-     these are Professional Voice Clones trained on recordings of
-     native isiZulu and Sesotho speakers, served through a
-     multilingual speech model (e.g. eleven_v3 / eleven_v3_conversational).
+     Voice availability depends on the configured provider and language.
      Every string below (greeting, buttons, nav, status, UI chrome)
      is a best-effort draft translation and should be reviewed by a
      native-speaking linguist before shipping to real customers.
@@ -171,9 +168,9 @@
         appearanceLabel: 'Appearance', darkMode: 'Dark', lightMode: 'Light',
         langHint: 'Citizen AI will speak and greet you in the language you choose here. Setting is saved to your profile.',
         aboutLabel: 'About this voice',
-        aboutHint: "Native isiZulu and Sesotho voices are produced with ElevenLabs' professional voice cloning, trained on recordings of native speakers, then served through the multilingual speech model. Translations shown are drafts and should be reviewed by a native-speaking linguist before going live.",
-        voiceStatusDefault: 'Citizen AI uses an AI-generated voice, with browser speech as a fallback.',
-        speakingWith: 'Citizen AI is speaking ({voice}).',
+        aboutHint: "Voice quality varies by language. You can choose a voice style and use text whenever speech is unclear. Local-language responses need native-speaker review.",
+        voiceStatusDefault: 'Audio is unavailable. Your reply remains on screen.',
+        speakingWith: 'Speaking in {voice}.',
         totalBalance: 'Total balance', availableBalance: 'Available Balance', currentAccount: 'Current Account', savingsAccount: 'Savings Account',
         quickActionsLabel: 'Quick actions', internalTransfer: 'Transfer between accounts',
         internalTransferSub: 'Move money between your own accounts instantly', recentActivity: 'Recent activity',
@@ -208,7 +205,7 @@
         appearanceLabel: 'Ponahalo', darkMode: 'E lefifi', lightMode: 'E khanyang',
         langHint: 'Citizen AI e tla bua le ho o dumedisa ka puo eo o e khethang mona. Boitlhophelo bo bolokoa profaeleng ya hao.',
         aboutLabel: 'Mabapi le lentswe lena',
-        aboutHint: 'Mantswe a tlhaho a Sezulu le Sesotho a hlahiswa ka thekenoloji ya ElevenLabs ya ho kopitsa lentswe, a koetlisitswe ka direkoto tsa babui ba tlhaho, ebe a fanwa ka mofuta wa lentswe wa dipuo tse ngata. Diphetolelo tse bontshitsweng ke tsa boiteko mme di lokela ho hlahlojwa ke setsebi sa puo pele di sebediswa ke bareki ba nnete.',
+        aboutHint: 'Boleng ba lentswe bo fapana ka puo. Sebelisa mongolo haeba puo e sa hlake. Liphetolelo li hloka tlhahlobo ea sebui sa tlhaho.',
         voiceStatusDefault: 'E sebedisa lentswe la mokgwa wa tekolo — hokela sistimi ya lentswe bakeng sa modumo wa nnete.',
         speakingWith: 'E bua ka lentswe la ElevenLabs ({voice}).',
         totalBalance: 'Tekanyo yohle', availableBalance: 'Tekanyo e fumanehang', currentAccount: 'Akhaonto ya Ka Nako', savingsAccount: 'Akhaonto ya Poloko',
@@ -245,7 +242,7 @@
         appearanceLabel: 'Ukubukeka', darkMode: 'Emnyama', lightMode: 'Ekhanyayo',
         langHint: 'I-Citizen AI izokhuluma futhi ikubingelele ngolimi oluwukhethile lapha. Okukhethiwe kulondolozwa kuphrofayela yakho.',
         aboutLabel: 'Mayelana nalelizwi',
-        aboutHint: 'Amazwi emvelo esiZulu naseSesotho akhiqizwa ngobuchwepheshe be-ElevenLabs bokulingisa izwi, aqeqeshwe ngokuqoshiwe kwabakhulumi bemvelo, abesesethulwa ngemodeli yezwi yezilimi eziningi. Ukuhunyushwa okuboniswayo ukuhlaka futhi kufanele kubuyekezwe ochwepheshe wolimi lwemvelo ngaphambi kokuthi kusetshenziswe amakhasimende angempela.',
+        aboutHint: 'Ikhwalithi yezwi iyahlukahluka ngolimi. Sebenzisa umbhalo uma inkulumo ingacacile. Izinguqulo zidinga ukubuyekezwa yisikhulumi solimi.',
         voiceStatusDefault: 'Isebenzisa izwi lokuhlola elilingisiwe — xhuma isistimu yezwi ukuze uthole umsindo wangempela.',
         speakingWith: 'Ikhuluma ngezwi le-ElevenLabs ({voice}).',
         totalBalance: 'Ibhalansi eyonke', availableBalance: 'Ibhalansi etholakalayo', currentAccount: 'I-Current Account', savingsAccount: 'I-Savings Account',
@@ -263,6 +260,20 @@
     }
   };
   let currentLanguage = 'en';
+  const declaredGender = String(BOOT.user.gender || BOOT.user.declaredGender || '').toLowerCase();
+  const defaultVoice = declaredGender === 'male' ? 'female' : declaredGender === 'female' ? 'male' : '';
+  let voicePreference = localStorage.getItem('citizen-ai-voice-preference') || defaultVoice;
+  function setVoicePreference(value){
+    voicePreference = value;
+    localStorage.setItem('citizen-ai-voice-preference', value);
+    document.querySelectorAll('[data-voice-preference]').forEach(function(button){
+      button.classList.toggle('active', button.getAttribute('data-voice-preference') === value);
+    });
+  }
+  document.querySelectorAll('[data-voice-preference]').forEach(function(button){
+    button.addEventListener('click', function(){ setVoicePreference(button.getAttribute('data-voice-preference')); });
+  });
+  setVoicePreference(voicePreference);
 
   /* Applies the current language to every static label in the UI:
      greeting, quick-action buttons, bottom nav, status pill, and
@@ -859,7 +870,7 @@
       fetch(TTS_CONFIG.endpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ text: text, language_code: lang }),
+        body: JSON.stringify({ text: text, language_code: lang, voice_preference: voicePreference || undefined }),
         credentials: 'same-origin', signal: voiceRequest.signal
       })
         .then(function(res){ if(res.status === 501 || res.status === 401) ttsUnavailable = true; if(!res.ok) throw new Error('TTS request failed: ' + res.status); return res.blob(); })
@@ -933,11 +944,10 @@
         const playback = USE_REAL_TTS && !ttsUnavailable ? speakWithElevenLabs(text, currentLanguage) : Promise.resolve('fallback');
         playback.then(function(result){
           if(version !== speechVersion) return;
-          return result === 'fallback' ? speakWithBrowser(text, currentLanguage, version) : undefined;
+          return result === 'fallback' && currentLanguage === 'en' ? speakWithBrowser(text, currentLanguage, version) : undefined;
         }).then(function(){ if(version === speechVersion){ i++; next(); } });
         return;
       }
-      speechTimer = setTimeout(function(){ i++; next(); }, duration);
     }
     next();
   }
