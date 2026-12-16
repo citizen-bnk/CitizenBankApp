@@ -14,7 +14,7 @@ function setup() {
     SpeechSynthesisUtterance: class { constructor(text) { this.text = text; } },
     fetch: async () => ({ status: 501, ok: false }),
     LANGUAGES: { en: { ui: { voiceStatusDefault: 'Browser voice' } } },
-    voiceStatusText: {}, currentLanguage: 'en', currentState: 'speaking', cinematicText: {},
+    voiceStatusText: {}, voicePreference: 'auto', currentLanguage: 'en', currentState: 'speaking', cinematicText: {},
     anime: Object.assign((opts) => opts.complete?.(), { set() {} }),
     speakWordPulses() {}, stopWordPulses() {}, setTimeout, clearTimeout,
   };
